@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Camera Test</title>
+</head>
+<body>
+    <h1>Camera Permission Test</h1>
+    <p id="status">Click test to check camera</p>
+    <button onclick="testCamera()">Test Camera</button>
+    <br><br>
+    <video id="video" width="320" height="240" autoplay style="border: 1px solid black;"></video>
+    
+    <script>
+        async function testCamera() {
+            const status = document.getElementById('status');
+            const video = document.getElementById('video');
+            
+            try {
+                status.textContent = "Requesting camera...";
+                
+                // Check if getUserMedia is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("getUserMedia not supported");
+                }
+                
+                // Request camera access
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                status.textContent = "✅ Camera working!";
+                
+            } catch (error) {
+                console.error("Camera error:", error);
+                status.textContent = `❌ Error: ${error.name} - ${error.message}`;
+                
+                // Show detailed error info
+                if (error.name === 'NotAllowedError') {
+                    status.innerHTML = `
+                        ❌ Permission denied<br>
+                        <small>Browser blocked camera access. Check address bar for camera icon.</small>
+                    `;
+                } else if (error.name === 'NotFoundError') {
+                    status.innerHTML = `❌ No camera found<br><small>Make sure camera is connected</small>`;
+                } else if (error.name === 'NotReadableError') {
+                    status.innerHTML = `❌ Camera in use<br><small>Close other apps using camera</small>`;
+                } else {
+                    status.innerHTML = `❌ ${error.message}`;
+                }
+            }
+        }
+        
+        // Also show browser info
+        document.addEventListener('DOMContentLoaded', () => {
+            const info = document.createElement('div');
+            info.innerHTML = `
+                <p><strong>Browser:</strong> ${navigator.userAgent}</p>
+                <p><strong>HTTPS:</strong> ${location.protocol === 'https:' ? 'Yes' : 'No'}</p>
+                <p><strong>Localhost:</strong> ${location.hostname === 'localhost' ? 'Yes' : 'No'}</p>
+            `;
+            document.body.appendChild(info);
+        });
+    </script>
+</body>
+</html>

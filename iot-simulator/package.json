@@ -1,0 +1,20 @@
+{
+  "name": "bin-monitoring-simulator",
+  "version": "1.0.0",
+  "description": "IoT simulator for bin monitoring in the Smart Waste Management System",
+  "main": "simulator.js",
+  "scripts": {
+    "start": "node simulator.js",
+    "dev": "nodemon simulator.js"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.7.2",
+    "axios": "^1.5.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": ["iot", "simulator", "waste-management"],
+  "author": "Smart Waste Team",
+  "license": "MIT"
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Model Test</title>
+</head>
+<body>
+    <h1>Face Recognition Model Test</h1>
+    <div id="status">Loading models...</div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script>
+        async function loadModels() {
+            const status = document.getElementById('status');
+            try {
+                console.log('Loading models from /models directory...');
+                await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+                await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+                await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+                status.innerHTML = 'Models loaded successfully!';
+                console.log('All models loaded');
+            } catch (error) {
+                console.error('Error loading models:', error);
+                status.innerHTML = 'Error loading models: ' + error.message;
+            }
+        }
+        
+        // Load models when page loads
+        window.addEventListener('DOMContentLoaded', loadModels);
+    </script>
+</body>
+</html>

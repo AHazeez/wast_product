@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Comprehensive Waste Classification</title>
+  <style>
+    body { text-align: center; font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+    .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    video { border: 2px solid #333; margin: 10px; border-radius: 5px; }
+    button { 
+      padding: 12px 24px; 
+      font-size: 16px; 
+      background-color: #4CAF50; 
+      color: white; 
+      border: none; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      margin: 10px;
+      transition: background-color 0.3s;
+    }
+    button:hover { background-color: #45a049; }
+    button:disabled { 
+      background-color: #cccccc; 
+      cursor: not-allowed; 
+    }
+    #result { 
+      margin: 20px; 
+      padding: 15px; 
+      border: 2px solid #ddd; 
+      border-radius: 8px; 
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #f9f9f9;
+    }
+    #status { color: #666; font-style: italic; }
+    .waste-types { 
+      display: flex; 
+      justify-content: space-around; 
+      margin: 20px 0; 
+      flex-wrap: wrap;
+    }
+    .waste-type { 
+      text-align: center; 
+      padding: 15px; 
+      margin: 10px; 
+      background: #e8f5e8; 
+      border-radius: 8px; 
+      flex: 1; 
+      min-width: 200px;
+    }
+    .header-icon { font-size: 2em; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-icon">♻️🔋🌱</div>
+    <h1>Comprehensive Waste Classification System</h1>
+    <p style="color: #666; font-size: 18px;">AI-powered classification for dry waste, wet waste, and e-waste</p>
+    
+    <div class="waste-types">
+      <div class="waste-type">
+        <div style="font-size: 2em;">🔋</div>
+        <h4>E-waste</h4>
+        <p>Electronics, batteries, devices</p>
+      </div>
+      <div class="waste-type">
+        <div style="font-size: 2em;">🌱</div>
+        <h4>Organic/Wet</h4>
+        <p>Food scraps, biodegradable items</p>
+      </div>
+      <div class="waste-type">
+        <div style="font-size: 2em;">📦</div>
+        <h4>Recyclable/Dry</h4>
+        <p>Paper, plastic, glass, metal</p>
+      </div>
+    </div>
+    
+    <div id="status">Ready to classify your waste! Model auto-trains on server startup.</div>
+    
+    <div style="margin: 20px 0;">
+      <div id="modelStatus" style="padding: 10px; background: #e8f5e8; border-radius: 5px; font-weight: bold;">
+        🤖 Model Status: <span id="statusText">Loading...</span>
+      </div>
+    </div>
+    
+    <!-- Camera Option -->
+    <div style="margin: 20px 0; padding: 20px; border: 2px solid #ddd; border-radius: 10px;">
+      <h3>📷 Option 1: Camera Capture</h3>
+      <video id="camera" width="320" height="240" autoplay style="display:none;"></video><br>
+      <button id="startCameraBtn" onclick="startCamera()">Start Camera</button>
+    <button id="captureBtn" onclick="capture()" disabled style="display:none;">📷 Capture & Predict</button>
+    <div id="cameraStatus" style="margin-top: 10px; color: #666;"></div>
+  </div>
+  
+  <!-- File Upload Option -->
+  <div style="margin: 20px 0; padding: 20px; border: 2px solid #ddd; border-radius: 10px;">
+    <h3>📁 Option 2: Upload Image</h3>
+    <input type="file" id="fileInput" accept="image/*" onchange="uploadAndPredict()" style="margin: 10px 0;">
+    <div id="uploadPreview" style="margin: 10px 0;"></div>
+  </div>
+  
+  <div id="result" style="margin: 20px; padding: 15px; border: 2px solid #4CAF50; border-radius: 10px; min-height: 50px;">
+    Choose camera or upload an image to get started!
+  </div>
+
+  <canvas id="snapshot" width="320" height="240" style="display:none;"></canvas>
+
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('snapshot');
+    const result = document.getElementById('result');
+    const status = document.getElementById('status');
+    const captureBtn = document.getElementById('captureBtn');
+    const startCameraBtn = document.getElementById('startCameraBtn');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const fileInput = document.getElementById('fileInput');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const statusText = document.getElementById('statusText');
+
+    let cameraStream = null;
+
+    // Check model status on page load
+    async function checkModelStatus() {
+      try {
+        const res = await fetch('/train_status');
+        const status = await res.json();
+        
+        if (status.is_training) {
+          statusText.textContent = "Training in progress...";
+          statusText.style.color = "orange";
+          // Check again in 3 seconds
+          setTimeout(checkModelStatus, 3000);
+        } else if (status.error) {
+          statusText.textContent = `Error: ${status.error}`;
+          statusText.style.color = "red";
+        } else {
+          statusText.textContent = status.status || "Model ready";
+          statusText.style.color = "green";
+        }
+      } catch (error) {
+        statusText.textContent = "Unable to check model status";
+        statusText.style.color = "red";
+      }
+    }
+
+    // Start checking model status when page loads
+    window.addEventListener('load', function() {
+      checkModelStatus();
+    });
+
+    // Start camera
+    async function startCamera() {
+      try {
+        startCameraBtn.disabled = true;
+        cameraStatus.textContent = "Requesting camera access...";
+        
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = cameraStream;
+        video.style.display = 'block';
+        captureBtn.style.display = 'inline-block';
+        startCameraBtn.style.display = 'none';
+        
+        cameraStatus.textContent = "✅ Camera ready!";
+        captureBtn.disabled = false;
+        
+      } catch (err) {
+        console.error("Camera error:", err);
+        cameraStatus.innerHTML = `
+          ❌ Camera failed: ${err.message}<br>
+          <small>Try the file upload option below instead!</small>
+        `;
+        startCameraBtn.disabled = false;
+      }
+    }
+
+    // Upload and predict from file
+    async function uploadAndPredict() {
+      const file = fileInput.files[0];
+      if (!file) return;
+      
+      try {
+        result.textContent = "Processing uploaded image...";
+        
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          uploadPreview.innerHTML = `
+            <img src="${e.target.result}" style="max-width: 320px; max-height: 240px; border: 1px solid #ddd;">
+          `;
+        };
+        reader.readAsDataURL(file);
+        
+        // Send to server
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+        
+        const data = await res.json();
+        
+        if (data.predicted_class_index !== undefined) {
+          const className = data.predicted_class_name || `Class ${data.predicted_class_index}`;
+          const confidence = data.confidence ? `(${(data.confidence * 100).toFixed(1)}% confidence)` : '';
+          const disposalTip = data.disposal_tip || '';
+          const classType = data.classification_type || '';
+          
+          // Get emoji for waste type
+          const wasteEmojis = {
+            'E-waste': '🔋',
+            'Organic-Wet': '🌱', 
+            'Recyclable-Dry': '📦'
+          };
+          
+          const emoji = wasteEmojis[className] || '♻️';
+          
+          result.innerHTML = `
+            <div style="font-size: 24px; margin-bottom: 10px;">${emoji}</div>
+            <strong style="font-size: 20px; color: #2e7d32;">Classified as: ${className}</strong><br>
+            <span style="color: #666; font-size: 14px;">${confidence}</span><br><br>
+            <div style="background: #e8f5e8; padding: 10px; border-radius: 5px; margin-top: 10px;">
+              <strong>💡 Disposal Tip:</strong><br>
+              <span style="font-size: 14px;">${disposalTip}</span>
+            </div>
+            ${classType ? `<br><small style="color: #999;">${classType}</small>` : ''}
+          `;
+        } else if (data.error) {
+          result.textContent = `❌ Error: ${data.error}`;
+        }
+        
+      } catch (error) {
+        console.error("Upload error:", error);
+        result.textContent = `❌ Upload failed: ${error.message}`;
+      }
+    }
+
+    async function capture() {
+      try {
+        // Check if video is playing
+        if (video.readyState !== video.HAVE_ENOUGH_DATA) {
+          result.textContent = "Camera not ready. Please wait...";
+          return;
+        }
+
+        captureBtn.disabled = true;
+        result.textContent = "Capturing and processing...";
+        
+        const context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+        
+        if (!blob) {
+          throw new Error("Failed to capture image");
+        }
+        
+        const formData = new FormData();
+        formData.append('file', blob, 'capture.jpg');
+
+        console.log("Sending request to /predict...");
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+        
+        const data = await res.json();
+        console.log("Response:", data);
+        
+        if (data.predicted_class_index !== undefined) {
+          const className = data.predicted_class_name || `Class ${data.predicted_class_index}`;
+          const confidence = data.confidence ? `(${(data.confidence * 100).toFixed(1)}% confidence)` : '';
+          const disposalTip = data.disposal_tip || '';
+          const classType = data.classification_type || '';
+          
+          // Get emoji for waste type
+          const wasteEmojis = {
+            'E-waste': '🔋',
+            'Organic-Wet': '🌱', 
+            'Recyclable-Dry': '📦'
+          };
+          
+          const emoji = wasteEmojis[className] || '♻️';
+          
+          result.innerHTML = `
+            <div style="font-size: 24px; margin-bottom: 10px;">${emoji}</div>
+            <strong style="font-size: 20px; color: #2e7d32;">Classified as: ${className}</strong><br>
+            <span style="color: #666; font-size: 14px;">${confidence}</span><br><br>
+            <div style="background: #e8f5e8; padding: 10px; border-radius: 5px; margin-top: 10px;">
+              <strong>💡 Disposal Tip:</strong><br>
+              <span style="font-size: 14px;">${disposalTip}</span>
+            </div>
+            ${classType ? `<br><small style="color: #999;">${classType}</small>` : ''}
+          `;
+        } else if (data.error) {
+          result.textContent = `❌ Error: ${data.error}`;
+        } else {
+          result.textContent = `Unexpected response: ${JSON.stringify(data)}`;
+        }
+      } catch (error) {
+        console.error("Capture error:", error);
+        result.textContent = `Error: ${error.message}`;
+      } finally {
+        captureBtn.disabled = false;
+      }
+    }
+  </script>
+  </div>
+</body>
+</html>
+

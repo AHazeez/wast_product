@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Recognition Models Test</title>
+</head>
+<body>
+    <h1>Face Recognition Models Test</h1>
+    <p>Testing if face recognition models are accessible...</p>
+    <div id="result"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script>
+        async function testModels() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                resultDiv.innerHTML += '<p>Loading face recognition models...</p>';
+                
+                // Try to load models from /models path
+                await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+                resultDiv.innerHTML += '<p style="color: green;">✅ Tiny Face Detector model loaded</p>';
+                
+                await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+                resultDiv.innerHTML += '<p style="color: green;">✅ Face Landmark 68 model loaded</p>';
+                
+                await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+                resultDiv.innerHTML += '<p style="color: green;">✅ Face Recognition model loaded</p>';
+                
+                resultDiv.innerHTML += '<p style="color: green; font-weight: bold;">🎉 All face recognition models loaded successfully!</p>';
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">❌ Error loading models: ${error.message}</p>`;
+                console.error('Error loading models:', error);
+            }
+        }
+        
+        // Run test when page loads
+        window.addEventListener('DOMContentLoaded', testModels);
+    </script>
+</body>
+</html>

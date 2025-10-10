@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:5.0
+    container_name: smartwaste_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+
+  # Backend API Server
+  server:
+    build: 
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: smartwaste_server
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGODB_URI=mongodb://admin:password@mongodb:27017/smartwaste?authSource=admin
+      - JWT_SECRET=smartwaste_secret_key
+    depends_on:
+      - mongodb
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+
+  # AI Model Service
+  ai-model:
+    build: 
+      context: ./ai-model
+      dockerfile: Dockerfile
+    container_name: smartwaste_ai_model
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./ai-model:/app
+      - /app/node_modules
+
+  # IoT Simulator
+  iot-simulator:
+    build: 
+      context: ./iot-simulator
+      dockerfile: Dockerfile
+    container_name: smartwaste_iot_simulator
+    environment:
+      - BACKEND_URL=http://server:5000
+      - UPDATE_INTERVAL=30000
+      - BIN_COUNT=5
+    depends_on:
+      - server
+    volumes:
+      - ./iot-simulator:/app
+      - /app/node_modules
+
+  # Citizen Web Application
+  client:
+    build: 
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: smartwaste_client
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - server
+
+  # Municipal Dashboard
+  dashboard:
+    build: 
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: smartwaste_dashboard
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    depends_on:
+      - server
+
+volumes:
+  mongodb_data:

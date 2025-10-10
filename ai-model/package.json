@@ -1,0 +1,28 @@
+{
+  "name": "waste-classification-model",
+  "version": "1.0.0",
+  "description": "AI model for waste classification in the Smart Waste Management System",
+  "main": "index.js",
+  "scripts": {
+    "train": "node train.js",
+    "predict": "node predict.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs-node": "^4.10.0",
+    "canvas": "^2.11.2",
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  },
+  "devDependencies": {
+    "jest": "^29.6.2"
+  },
+  "keywords": [
+    "waste-classification",
+    "tensorflow",
+    "ai",
+    "ml"
+  ],
+  "author": "Smart Waste Team",
+  "license": "MIT"
+}
